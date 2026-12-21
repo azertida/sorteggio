@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C2410C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sorteggio">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Sorteggio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#F5F6FA; --card:#FFFFFF; --ink:#111827; --muted:#4B5563; --soft:#6B7280; --line:#E5E7EF;
+  --accent:#C2410C; --accent-soft:#FFEDE3; --accent-ink:#9A3412;
+  --acq:#1D4ED8; --acq-soft:#DBE4FF; --acq-ink:#1E3A8A;
+  --aff:#6D28D9; --aff-soft:#EDE4FF; --aff-ink:#4C1D95;
+  --nou:#C2410C; --nou-soft:#FFEDE3; --nou-ink:#9A3412;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:calc(20px + env(safe-area-inset-top)) 20px 8px}
+h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.01em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:15px}
+.section{padding:8px 20px}
+.label{display:block;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:8px 0}
+.seg{display:flex;background:#E5E7EF;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;height:44px;border:0;border-radius:9px;background:transparent;font-size:15px;font-weight:500;color:#374151}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(17,24,39,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.lvl{height:44px;padding:0 16px;border-radius:22px;border:2px solid #C9CDD8;background:#fff;color:var(--muted);font-size:14px;font-weight:500}
+.lvl[aria-pressed="true"][data-l="acquis"]{border-color:var(--acq);background:var(--acq-soft);color:var(--acq-ink);font-weight:600}
+.lvl[aria-pressed="true"][data-l="affinite"]{border-color:var(--aff);background:var(--aff-soft);color:var(--aff-ink);font-weight:600}
+.lvl[aria-pressed="true"][data-l="nouveau"]{border-color:var(--nou);background:var(--nou-soft);color:var(--nou-ink);font-weight:600}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 6px 24px rgba(17,24,39,.08);display:flex;flex-direction:column;gap:12px}
+.card.small{border-radius:var(--radius);padding:12px 12px 12px 16px;gap:8px;box-shadow:0 4px 16px rgba(17,24,39,.06)}
+.cards{display:flex;flex-direction:column;gap:10px}
+.badge{align-self:flex-start;font-size:13px;font-weight:600;padding:5px 12px;border-radius:14px}
+.badge.acquis{background:var(--acq-soft);color:var(--acq-ink)}
+.badge.affinite{background:var(--aff-soft);color:var(--aff-ink)}
+.badge.nouveau{background:var(--nou-soft);color:var(--nou-ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pic{width:100%;aspect-ratio:2/1;border-radius:14px;background:#E9EAF2 center/cover no-repeat}
+.name{margin:0;font-size:26px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.card.small .name{font-size:20px}
+.why{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.btns{display:flex;gap:10px}
+.btn{height:48px;border-radius:12px;border:2px solid var(--ink);background:transparent;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;text-decoration:none;color:var(--ink)}
+.btn.grow{flex:1}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{border-color:#C9CDD8;background:#fff}
+.btn.soft{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent-ink)}
+.card.small .btn{height:44px;font-size:14px;padding:0 10px}
+.icon-btn{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.note{margin:0;font-size:13px;color:var(--soft)}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
+.field{display:flex;gap:8px}
+.field input{flex:1;min-width:0;height:48px;border:2px solid #C9CDD8;border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.field input:focus{outline:none;border-color:var(--acq)}
+.list{background:#fff;border-radius:var(--radius);box-shadow:0 4px 16px rgba(17,24,39,.06);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:8px 6px 8px 12px;border-bottom:1px solid #EEF0F5}
+.item:last-child{border-bottom:0}
+.thumb{width:40px;height:40px;border-radius:20px;background:#E9EAF2 center/cover no-repeat;flex-shrink:0}
+.item .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.item .t b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t span{font-size:12px;color:var(--soft)}
+.add{height:40px;padding:0 12px;border-radius:10px;border:0;background:var(--acq);color:#fff;font-size:14px;font-weight:600}
+.add[disabled]{background:#E5E7EF;color:var(--soft)}
+.gchip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #D5D8E2;background:#fff;font-size:14px}
+.gchip[aria-pressed="true"]{background:var(--acq-soft);border-color:var(--acq);color:var(--acq-ink);font-weight:600}
+.gchip.more{border-style:dashed;border-color:#6B7280;background:transparent}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .in{display:flex;width:100%;max-width:520px}
+nav button{flex:1;height:72px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--muted)}
+nav button[aria-current="page"]{color:var(--accent);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 40px);z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.spin{width:22px;height:22px;border:3px solid #E5E7EF;border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;margin:24px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.toast{transition:none}}
+.foot{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px}
+.btn[disabled]{opacity:.55;cursor:default}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= TIRAGE ================= -->
+<main id="v-tirage">
+  <header>
+    <h1>Sorteggio</h1>
+    <p class="sub" id="subTirage">Qu'est-ce qu'on écoute ce soir ?</p>
+  </header>
+  <div class="section">
+    <div class="seg" role="group" aria-label="Mode de tirage">
+      <button data-mode="un" aria-pressed="true">Un artiste</button>
+      <button data-mode="selection" aria-pressed="false">Sélection</button>
+    </div>
+    <span class="label">Piocher parmi</span>
+    <div class="chips" role="group" aria-label="Niveaux">
+      <button class="lvl" data-l="acquis" aria-pressed="true">Acquis</button>
+      <button class="lvl" data-l="affinite" aria-pressed="true">Affinités</button>
+      <button class="lvl" data-l="nouveau" aria-pressed="false">Nouveaux</button>
+    </div>
+  </div>
+  <div class="section" id="result" aria-live="polite"></div>
+</main>
+
+<!-- ================= ACQUIS ================= -->
+<main id="v-acquis" hidden>
+  <header>
+    <h1>Mes acquis</h1>
+    <p class="sub">Ce que tu aimes déjà, gardé sur ton téléphone.</p>
+  </header>
+  <div class="section">
+    <label class="label" for="q">Ajouter un artiste</label>
+    <form class="field" id="searchForm" role="search">
+      <input id="q" type="search" placeholder="Rechercher sur Deezer…" autocomplete="off" enterkeyhint="search">
+      <button class="btn dark" type="submit">Chercher</button>
+    </form>
+    <div id="searchRes" style="margin-top:10px"></div>
+  </div>
+  <div class="section">
+    <span class="label">Mes genres</span>
+    <div class="chips" id="myGenres"></div>
+    <div id="genrePicker" hidden style="margin-top:12px">
+      <p class="note" style="margin-bottom:8px">Touche un genre pour l'ajouter ou le retirer.</p>
+      <div class="chips" id="allGenres"></div>
+    </div>
+  </div>
+  <div class="section">
+    <span class="label" id="artistsLabel">Mes artistes</span>
+    <div id="myArtists"></div>
+  </div>
+  <div class="foot">
+    <button class="btn ghost" id="exportBtn">Exporter</button>
+    <button class="btn ghost" id="importBtn">Importer</button>
+    <input type="file" id="importFile" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
+  </div>
+</main>
+
+</div>
+
+<nav aria-label="Navigation"><div class="in">
+  <button data-view="tirage" aria-current="page">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/></svg>Tirer</button>
+  <button data-view="acquis">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Mes acquis</button>
+</div></nav>
+
+<div class="toast" id="toast" role="status"></div>
+<audio id="player" preload="none"></audio>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   Module Deezer — le SEUL endroit qui parle à Deezer.
+   Aujourd'hui en JSONP (Deezer n'envoie pas d'en-têtes CORS).
+   Pour passer plus tard à un relais : remplacer deezer.get() par un
+   fetch(RELAIS + path) et ne rien toucher d'autre.
+   ===================================================================== */
+const deezer = (() => {
+  const BASE = 'https://api.deezer.com';
+  let n = 0;
+  function get(path, params = {}) {
+    return new Promise((resolve, reject) => {
+      const cb = '__dz' + Date.now().toString(36) + (n++);
+      const qs = new URLSearchParams({ ...params, output: 'jsonp', callback: cb });
+      const s = document.createElement('script');
+      const t = setTimeout(() => done(new Error('Deezer ne répond pas')), 12000);
+      function done(err, data) {
+        clearTimeout(t); delete window[cb]; s.remove();
+        if (err) reject(err);
+        else if (data && data.error) reject(new Error(data.error.message || 'Erreur Deezer'));
+        else resolve(data);
+      }
+      window[cb] = data => done(null, data);
+      s.onerror = () => done(new Error('Deezer inaccessible (hors ligne ?)'));
+      s.src = BASE + path + (path.includes('?') ? '&' : '?') + qs;
+      document.head.appendChild(s);
+    });
+  }
+  const slim = a => ({ id: a.id, name: a.name, picture: a.picture_medium || a.picture || '', link: a.link || ('https://www.deezer.com/artist/' + a.id) });
+  return {
+    searchArtists: async q => ((await get('/search/artist', { q, limit: 15 })).data || []).map(slim),
+    related: async id => ((await get('/artist/' + id + '/related', { limit: 50 })).data || []).map(slim),
+    genres: async () => ((await get('/genre')).data || []).filter(g => g.id !== 0).map(g => ({ id: g.id, name: g.name })),
+    genreArtists: async id => ((await get('/genre/' + id + '/artists')).data || []).map(slim),
+    topTrack: async id => ((await get('/artist/' + id + '/top', { limit: 1 })).data || [])[0] || null
+  };
+})();
+
+/* =====================================================================
+   Données locales (localStorage, rien ne quitte le téléphone)
+   ===================================================================== */
+const KEY = 'sorteggio.v1';
+const CACHE_DAYS = 30;
+const DAY = 86400000;
+const blank = () => ({
+  artists: [],          // {id,name,picture,link,addedAt,lastDrawn,origin}
+  genres: [],           // {id,name}
+  levels: { acquis: true, affinite: true, nouveau: false },
+  mode: 'un',
+  cache: { related: {}, genre: {}, genreList: null },
+  seen: {}              // id -> dernier tirage (pour éviter les répétitions hors acquis)
+});
+let db = load();
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.artists) return Object.assign(blank(), d); } catch (e) {}
+  return blank();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Stockage plein : impossible d\'enregistrer'); } }
+const isAcquis = id => db.artists.some(a => a.id === id);
+const fresh = entry => entry && (Date.now() - entry.at) < CACHE_DAYS * DAY;
+
+async function cached(bucket, id, fetcher) {
+  const e = db.cache[bucket][id];
+  if (fresh(e)) return e.list;
+  try {
+    const list = await fetcher(id);
+    db.cache[bucket][id] = { at: Date.now(), list };
+    save();
+    return list;
+  } catch (err) {
+    if (e) return e.list;        // cache périmé, mais mieux que rien
+    throw err;
+  }
+}
+async function genreList() {
+  if (fresh(db.cache.genreList)) return db.cache.genreList.list;
+  const list = await deezer.genres();
+  db.cache.genreList = { at: Date.now(), list }; save();
+  return list;
+}
+
+/* =====================================================================
+   Tirage
+   ===================================================================== */
+const LABEL = { acquis: 'Acquis', affinite: 'Affinité', nouveau: 'Nouveau' };
+const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+function weighted(items, w) {
+  const ws = items.map(w), tot = ws.reduce((a, b) => a + b, 0);
+  let r = Math.random() * tot;
+  for (let i = 0; i < items.length; i++) { r -= ws[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+// Les artistes tirés récemment ont moins de chances de revenir.
+const ageWeight = ts => ts ? Math.min(60, 1 + (Date.now() - ts) / DAY) : 60;
+const notRecent = a => !db.seen[a.id] || (Date.now() - db.seen[a.id]) > 14 * DAY;
+
+async function draw(level, exclude = new Set()) {
+  if (level === 'acquis') {
+    const pool = db.artists.filter(a => !exclude.has(a.id));
+    if (!pool.length) throw new Error('Ajoute d\'abord quelques artistes dans « Mes acquis ».');
+    const a = weighted(pool, x => ageWeight(x.lastDrawn));
+    return { level, artist: a, why: a.lastDrawn ? 'Un de tes artistes · tiré il y a ' + ago(a.lastDrawn) : 'Un de tes artistes · jamais tiré' };
+  }
+  if (level === 'affinite') {
+    if (!db.artists.length) throw new Error('Les affinités partent de tes acquis : ajoute un artiste d\'abord.');
+    // Plusieurs essais avec des points de départ différents.
+    const seeds = shuffle(db.artists.slice()).slice(0, 4);
+    for (const seed of seeds) {
+      const rel = (await cached('related', seed.id, deezer.related)).filter(a => !isAcquis(a.id) && !exclude.has(a.id));
+      if (!rel.length) continue;
+      const pick = rand(rel.filter(notRecent).length ? rel.filter(notRecent) : rel);
+      return { level, artist: pick, why: 'Proche de ' + seed.name };
+    }
+    throw new Error('Pas d\'affinité trouvée pour l\'instant. Réessaie.');
+  }
+  if (level === 'nouveau') {
+    if (!db.genres.length) throw new Error('Choisis au moins un genre dans « Mes acquis » pour les découvertes.');
+    // Écarte aussi ce que les affinités en cache proposent déjà : vraiment nouveau.
+    const known = new Set();
+    Object.values(db.cache.related).forEach(e => e.list.forEach(a => known.add(a.id)));
+    for (const g of shuffle(db.genres.slice()).slice(0, 4)) {
+      const all = (await cached('genre', g.id, deezer.genreArtists)).filter(a => !isAcquis(a.id) && !exclude.has(a.id));
+      const strict = all.filter(a => !known.has(a.id) && notRecent(a));
+      const pool = strict.length ? strict : all;
+      if (!pool.length) continue;
+      return { level, artist: rand(pool), why: 'Genre : ' + g.name };
+    }
+    throw new Error('Pas de découverte trouvée dans tes genres. Ajoute-en un autre ?');
+  }
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function ago(ts) {
+  const d = Math.floor((Date.now() - ts) / DAY);
+  return d <= 0 ? 'moins d\'un jour' : d === 1 ? '1 jour' : d + ' jours';
+}
+function markDrawn(r) {
+  db.seen[r.artist.id] = Date.now();
+  const a = db.artists.find(x => x.id === r.artist.id);
+  if (a) a.lastDrawn = Date.now();
+  save();
+}
+const enabledLevels = () => ['acquis', 'affinite', 'nouveau'].filter(l => db.levels[l]);
+
+/* =====================================================================
+   Rendu — tirage
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = u => /^https:\/\/[^\s"'()]+$/.test(u || '') ? u : '';
+let current = [];   // résultats affichés
+
+const PLAY = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+const PAUSE = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+const REROLL = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>';
+
+function renderControls() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === db.mode)));
+  document.querySelectorAll('.lvl').forEach(b => b.setAttribute('aria-pressed', String(!!db.levels[b.dataset.l])));
+  $('#subTirage').textContent = db.mode === 'un' ? 'Qu\'est-ce qu\'on écoute ce soir ?' : 'Une carte par niveau choisi.';
+}
+
+function cardHTML(r, i, small) {
+  const a = r.artist, kept = isAcquis(a.id);
+  const pic = safeUrl(a.picture);
+  return `<div class="card${small ? ' small' : ''}">
+    <div class="row"><span class="badge ${r.level}">${LABEL[r.level]}</span>
+      ${small ? `<button class="icon-btn" data-act="reroll" data-i="${i}" aria-label="Relancer cette carte">${REROLL}</button>` : ''}</div>
+    ${small ? '' : `<div class="pic" role="img" aria-label="Photo de ${esc(a.name)}" style="${pic ? `background-image:url('${pic}')` : ''}"></div>`}
+    <div><p class="name">${esc(a.name)}</p><p class="why">${esc(r.why)}</p></div>
+    <div class="btns">
+      <a class="btn dark grow" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener">${small ? 'Deezer' : 'Ouvrir dans Deezer'}</a>
+      <button class="btn ghost${small ? ' grow' : ''}" data-act="preview" data-i="${i}" aria-label="Écouter un extrait de 30 secondes">${PLAY}${small ? 'Extrait' : ''}</button>
+      ${small ? `<button class="btn soft grow" data-act="keep" data-i="${i}" ${kept ? 'disabled' : ''}>${kept ? 'Gardé' : 'Je garde'}</button>` : ''}
+    </div>
+    ${small ? '' : `<p class="note">Extrait de 30 s · « Je garde » l'ajoute à tes acquis</p>`}
+  </div>`;
+}
+
+function renderResult() {
+  const box = $('#result');
+  if (!current.length) {
+    box.innerHTML = `<div class="card"><p class="empty">${db.artists.length ? 'Prête ? Lance le tirage.' : 'Commence par ajouter quelques artistes et genres dans « Mes acquis ».'}</p>
+      <button class="btn accent" data-act="draw">${db.mode === 'un' ? 'Tirer au sort' : 'Tirer une sélection'}</button></div>`;
+    return;
+  }
+  if (db.mode === 'un') {
+    const r = current[0], kept = isAcquis(r.artist.id);
+    box.innerHTML = cardHTML(r, 0, false) + `<div class="btns" style="margin-top:14px">
+      <button class="btn grow" data-act="draw">Relancer</button>
+      <button class="btn accent grow" data-act="keep" data-i="0" ${kept ? 'disabled' : ''}>${kept ? 'Déjà dans tes acquis' : 'Je garde'}</button></div>`;
+  } else {
+    box.innerHTML = `<div class="cards">${current.map((r, i) => cardHTML(r, i, true)).join('')}</div>
+      <div class="btns" style="margin-top:12px"><button class="btn grow" data-act="draw">Nouvelle sélection</button></div>`;
+  }
+}
+
+async function doDraw() {
+  const levels = enabledLevels();
+  if (!levels.length) return toast('Choisis au moins un niveau.');
+  stopPreview();
+  $('#result').innerHTML = '<div class="spin" role="progressbar" aria-label="Tirage en cours"></div>';
+  const errors = [];
+  if (db.mode === 'un') {
+    // Un niveau au hasard parmi ceux cochés ; si un niveau échoue, on essaie les autres.
+    let r = null;
+    for (const l of shuffle(levels.slice())) {
+      try { r = await draw(l); break; } catch (e) { errors.push(e.message); }
+    }
+    current = r ? [r] : [];
+  } else {
+    const ex = new Set(); current = [];
+    for (const l of levels) {
+      try { const r = await draw(l, ex); ex.add(r.artist.id); current.push(r); } catch (e) { errors.push(e.message); }
+    }
+  }
+  current.forEach(markDrawn);
+  renderResult();
+  if (errors.length && !current.length) toast(errors[0]);
+  else if (errors.length) toast('Un niveau n\'a rien donné : ' + errors[0]);
+}
+
+async function reroll(i) {
+  const old = current[i]; if (!old) return;
+  stopPreview();
+  const ex = new Set(current.map(r => r.artist.id));
+  try { current[i] = await draw(old.level, ex); markDrawn(current[i]); renderResult(); }
+  catch (e) { toast(e.message); }
+}
+
+function keep(i) {
+  const r = current[i]; if (!r || isAcquis(r.artist.id)) return;
+  const a = r.artist;
+  db.artists.unshift({ id: a.id, name: a.name, picture: a.picture, link: a.link, addedAt: Date.now(), lastDrawn: Date.now(), origin: r.level });
+  save(); renderResult(); toast(a.name + ' rejoint tes acquis');
+}
+
+/* --- Extraits 30 s --- */
+const player = $('#player');
+let playingBtn = null;
+function stopPreview() { player.pause(); if (playingBtn) { setBtn(playingBtn, false); playingBtn = null; } }
+function setBtn(b, on) {
+  const small = b.closest('.small');
+  b.innerHTML = (on ? PAUSE : PLAY) + (small ? (on ? 'Pause' : 'Extrait') : '');
+  b.setAttribute('aria-label', on ? 'Arrêter l\'extrait' : 'Écouter un extrait de 30 secondes');
+}
+async function preview(i, btn) {
+  if (playingBtn === btn) return stopPreview();
+  stopPreview();
+  const r = current[i]; if (!r) return;
+  try {
+    if (!r.preview) { const t = await deezer.topTrack(r.artist.id); r.preview = t && t.preview; r.track = t && t.title; }
+    if (!r.preview) return toast('Pas d\'extrait disponible');
+    player.src = r.preview; await player.play();
+    playingBtn = btn; setBtn(btn, true);
+    if (r.track) toast('♪ ' + r.track);
+  } catch (e) { toast(e.message || 'Lecture impossible'); }
+}
+player.addEventListener('ended', stopPreview);
+
+/* =====================================================================
+   Rendu — acquis
+   ===================================================================== */
+function renderAcquis() {
+  $('#artistsLabel').textContent = 'Mes artistes · ' + db.artists.length;
+  const g = $('#myGenres');
+  g.innerHTML = db.genres.map(x => `<button class="gchip" aria-pressed="true" data-g="${x.id}" aria-label="Retirer ${esc(x.name)}">${esc(x.name)} ×</button>`).join('')
+    + `<button class="gchip more" id="genreToggle" aria-expanded="${!$('#genrePicker').hidden}">+ Genre</button>`;
+  const list = $('#myArtists');
+  if (!db.artists.length) { list.innerHTML = '<div class="list"><p class="empty">Aucun artiste pour l\'instant. Cherche-les ci-dessus.</p></div>'; return; }
+  const ORIG = { affinite: ' · venu d\'une affinité', nouveau: ' · venu d\'une découverte' };
+  list.innerHTML = '<div class="list">' + db.artists.map(a => `<div class="item">
+      <div class="thumb" style="${safeUrl(a.picture) ? `background-image:url('${safeUrl(a.picture)}')` : ''}"></div>
+      <div class="t"><b>${esc(a.name)}</b><span>${a.lastDrawn ? 'tiré il y a ' + ago(a.lastDrawn) : 'jamais tiré'}${ORIG[a.origin] || ''}</span></div>
+      <button class="icon-btn" data-del="${a.id}" aria-label="Retirer ${esc(a.name)} de mes acquis"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>`).join('') + '</div>';
+}
+
+async function renderGenrePicker() {
+  const box = $('#allGenres');
+  box.innerHTML = '<div class="spin" role="progressbar" aria-label="Chargement des genres"></div>';
+  try {
+    const all = await genreList();
+    box.innerHTML = all.map(x => `<button class="gchip" data-pick="${x.id}" aria-pressed="${db.genres.some(y => y.id === x.id)}">${esc(x.name)}</button>`).join('');
+  } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+}
+
+let lastResults = [];
+async function search(q) {
+  const box = $('#searchRes');
+  if (!q.trim()) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="spin" role="progressbar" aria-label="Recherche"></div>';
+  try {
+    lastResults = await deezer.searchArtists(q.trim());
+    if (!lastResults.length) { box.innerHTML = '<p class="note">Aucun artiste trouvé.</p>'; return; }
+    box.innerHTML = '<div class="list">' + lastResults.map(a => `<div class="item">
+        <div class="thumb" style="${safeUrl(a.picture) ? `background-image:url('${safeUrl(a.picture)}')` : ''}"></div>
+        <div class="t"><b>${esc(a.name)}</b></div>
+        <button class="add" data-addid="${a.id}" ${isAcquis(a.id) ? 'disabled' : ''}>${isAcquis(a.id) ? 'Ajouté' : 'Ajouter'}</button>
+      </div>`).join('') + '</div>';
+  } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+}
+
+/* =====================================================================
+   Événements
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.view) return show(b.dataset.view);
+  if (b.dataset.mode) { db.mode = b.dataset.mode; save(); current = []; renderControls(); renderResult(); return; }
+  if (b.classList.contains('lvl')) { db.levels[b.dataset.l] = !db.levels[b.dataset.l]; save(); renderControls(); return; }
+  const act = b.dataset.act, i = +b.dataset.i;
+  if (act === 'draw') return doDraw();
+  if (act === 'reroll') return reroll(i);
+  if (act === 'keep') return keep(i);
+  if (act === 'preview') return preview(i, b);
+  if (b.dataset.addid) {
+    const a = lastResults.find(x => String(x.id) === b.dataset.addid);
+    if (a && !isAcquis(a.id)) { db.artists.unshift({ ...a, addedAt: Date.now(), lastDrawn: null, origin: 'manuel' }); save(); b.disabled = true; b.textContent = 'Ajouté'; renderAcquis(); }
+    return;
+  }
+  if (b.dataset.del) {
+    const a = db.artists.find(x => String(x.id) === b.dataset.del);
+    if (a && confirm('Retirer ' + a.name + ' de tes acquis ?')) { db.artists = db.artists.filter(x => x !== a); save(); renderAcquis(); }
+    return;
+  }
+  if (b.id === 'genreToggle') {
+    const p = $('#genrePicker'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden));
+    if (!p.hidden) renderGenrePicker();
+    return;
+  }
+  if (b.dataset.g) { db.genres = db.genres.filter(x => String(x.id) !== b.dataset.g); save(); renderAcquis(); if (!$('#genrePicker').hidden) renderGenrePicker(); return; }
+  if (b.dataset.pick) {
+    const id = +b.dataset.pick, on = db.genres.some(x => x.id === id);
+    if (on) db.genres = db.genres.filter(x => x.id !== id);
+    else { const g = (db.cache.genreList?.list || []).find(x => x.id === id); if (g) db.genres.push(g); }
+    save(); b.setAttribute('aria-pressed', String(!on)); renderAcquis();
+    return;
+  }
+  if (b.id === 'exportBtn') return exportData();
+  if (b.id === 'importBtn') return $('#importFile').click();
+});
+
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); search($('#q').value); });
+
+function show(view) {
+  stopPreview();
+  $('#v-tirage').hidden = view !== 'tirage';
+  $('#v-acquis').hidden = view !== 'acquis';
+  document.querySelectorAll('nav button').forEach(b => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  if (view === 'acquis') renderAcquis(); else renderResult();
+  window.scrollTo(0, 0);
+}
+
+/* --- Sauvegarde : export / import (sans le cache, qui se reconstruit) --- */
+function exportData() {
+  const data = { app: 'sorteggio', v: 1, exportedAt: new Date().toISOString(), artists: db.artists, genres: db.genres, levels: db.levels, mode: db.mode };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sorteggio-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'sorteggio' || !Array.isArray(d.artists)) throw new Error();
+    const ok = a => a && Number.isFinite(+a.id) && typeof a.name === 'string';
+    const artists = d.artists.filter(ok).map(a => ({ id: +a.id, name: a.name.slice(0, 200), picture: safeUrl(a.picture), link: safeUrl(a.link) || 'https://www.deezer.com/artist/' + (+a.id), addedAt: +a.addedAt || Date.now(), lastDrawn: +a.lastDrawn || null, origin: String(a.origin || 'manuel') }));
+    const genres = (d.genres || []).filter(ok).map(g => ({ id: +g.id, name: g.name.slice(0, 100) }));
+    if (!confirm('Remplacer tes acquis par ceux du fichier (' + artists.length + ' artistes, ' + genres.length + ' genres) ?')) return;
+    db.artists = artists; db.genres = genres;
+    if (d.levels) db.levels = { acquis: !!d.levels.acquis, affinite: !!d.levels.affinite, nouveau: !!d.levels.nouveau };
+    save(); renderAcquis(); renderControls(); toast('Import terminé');
+  } catch (err) { toast('Fichier non reconnu'); }
+});
+
+/* --- Toast --- */
+let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200); }
+
+/* --- Démarrage --- */
+renderControls(); renderResult();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
