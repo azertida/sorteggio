@@ -1,7 +1,7 @@
 // Sorteggio — service worker : met en cache l'appli elle-même.
 // Les appels à Deezer ne passent pas par ici (autre domaine) : ils vont
 // directement sur le réseau, et les résultats sont gardés par l'appli.
-const VERSION = 'sorteggio-v3';
+const VERSION = 'sorteggio-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
