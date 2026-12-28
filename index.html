@@ -323,7 +323,7 @@ const REROLL = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 2
 function renderControls() {
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === db.mode)));
   document.querySelectorAll('.lvl').forEach(b => b.setAttribute('aria-pressed', String(!!db.levels[b.dataset.l])));
-  $('#subTirage').textContent = db.mode === 'un' ? 'Qu\'est-ce qu\'on écoute ce soir ?' : 'Une carte par niveau choisi.';
+  $('#subTirage').textContent = db.mode === 'un' ? 'Qu\'est-ce qu\'on écoute ce soir ?' : 'Trois cartes, piochées dans les niveaux choisis.';
 }
 
 function cardHTML(r, i, small) {
@@ -386,10 +386,20 @@ async function doDraw() {
     }
     current = r ? [r] : [];
   } else {
+    // Toujours 3 cartes : une par niveau coché d'abord, puis on complète au hasard parmi les niveaux cochés.
+    const slots = levels.slice(0, 3);
+    while (slots.length < 3) slots.push(rand(levels));
     const ex = new Set(); current = [];
-    for (const l of levels) {
-      try { const r = await draw(l, ex); ex.add(r.artist.id); current.push(r); } catch (e) { errors.push(e.message); }
+    for (const l of slots) {
+      let r = null;
+      // Si un niveau ne donne rien, on tente les autres niveaux cochés pour ne pas laisser de trou.
+      for (const lv of [l, ...shuffle(levels.filter(x => x !== l))]) {
+        try { r = await draw(lv, ex); break; } catch (e) { errors.push(e.message); }
+      }
+      if (r) { ex.add(r.artist.id); current.push(r); }
     }
+    const order = { acquis: 0, affinite: 1, nouveau: 2 };
+    current.sort((x, y) => order[x.level] - order[y.level]);
   }
   current.forEach(markDrawn);
   renderResult();
