@@ -215,7 +215,8 @@ const blank = () => ({
   levels: { acquis: true, affinite: true, nouveau: false },
   mode: 'un',
   cache: { related: {}, genre: {}, genreList: null },
-  seen: {}              // id -> dernier tirage (pour éviter les répétitions hors acquis)
+  seen: {},             // id -> dernier tirage (pour éviter les répétitions hors acquis)
+  last: { un: [], selection: [] }   // dernier tirage affiché, gardé entre deux ouvertures
 });
 let db = load();
 function load() {
@@ -315,6 +316,17 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https:\/\/[^\s"'()]+$/.test(u || '') ? u : '';
 let current = [];   // résultats affichés
+// Le tirage affiché est enregistré, pour le retrouver quand iOS recharge l'appli.
+// L'extrait (preview) n'est pas gardé : ses liens Deezer expirent.
+function saveCurrent() {
+  db.last = db.last || { un: [], selection: [] };
+  db.last[db.mode] = current.map(r => ({ level: r.level, artist: r.artist, why: r.why }));
+  save();
+}
+function restoreCurrent() {
+  const l = db.last && db.last[db.mode];
+  current = Array.isArray(l) ? l.map(r => ({ ...r })) : [];
+}
 
 const PLAY = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 const PAUSE = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
@@ -402,6 +414,7 @@ async function doDraw() {
     current.sort((x, y) => order[x.level] - order[y.level]);
   }
   current.forEach(markDrawn);
+  saveCurrent();
   renderResult();
   if (errors.length && !current.length) toast(errors[0]);
   else if (errors.length) toast('Un niveau n\'a rien donné : ' + errors[0]);
@@ -411,7 +424,7 @@ async function reroll(i) {
   const old = current[i]; if (!old) return;
   stopPreview();
   const ex = new Set(current.map(r => r.artist.id));
-  try { current[i] = await draw(old.level, ex); markDrawn(current[i]); renderResult(); }
+  try { current[i] = await draw(old.level, ex); markDrawn(current[i]); saveCurrent(); renderResult(); }
   catch (e) { toast(e.message); }
 }
 
@@ -494,7 +507,7 @@ async function search(q) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.view) return show(b.dataset.view);
-  if (b.dataset.mode) { db.mode = b.dataset.mode; save(); current = []; renderControls(); renderResult(); return; }
+  if (b.dataset.mode) { stopPreview(); db.mode = b.dataset.mode; save(); restoreCurrent(); renderControls(); renderResult(); return; }
   if (b.classList.contains('lvl')) { db.levels[b.dataset.l] = !db.levels[b.dataset.l]; save(); renderControls(); return; }
   const act = b.dataset.act, i = +b.dataset.i;
   if (act === 'draw') return doDraw();
@@ -569,7 +582,7 @@ let tt;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200); }
 
 /* --- Démarrage --- */
-renderControls(); renderResult();
+restoreCurrent(); renderControls(); renderResult();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
